@@ -39,14 +39,17 @@ import org.w3c.dom.NodeList
 
 private const val MICROG_VENDOR = "app.revanced"
 private const val MICROG_PACKAGE = "$MICROG_VENDOR.android.gms"
-private const val DEFAULT_PACKAGE_NAME = "$GOOGLE_NEWS_PACKAGE.morphe"
+
+// Fixed instead of a "packageName" option: Morphe Manager marks an app as a clone when the user
+// selects a patch with that option, though this rename is only what MicroG support needs.
+private const val PATCHED_PACKAGE = "$GOOGLE_NEWS_PACKAGE.morphe"
+
 private const val PATCHED_UP_SIGNATURE = "24bb24c05e47e0aefa68a58a766179d9b613a600"
 private const val GOOGLE_NEWS_SIGNATURE = "38918a453d07199354f8b19af05ec6562ced5788"
 private const val ANDROID_ID_ERROR = "Failed to get android ID."
 private const val STRING_TYPE = "Ljava/lang/String;"
 private const val GET_PACKAGE_NAME = "Landroid/content/Context;->getPackageName()Ljava/lang/String;"
 
-private val PACKAGE_NAME_PATTERN = Regex("^[a-z]\\w*(\\.[a-z]\\w*)+$")
 private val SHA1_PATTERN = Regex("^[0-9a-f]{40}$")
 
 private object GooglePlayUtilityFingerprint : Fingerprint(
@@ -71,15 +74,6 @@ val googleNewsGmsCoreSupportPatch = patch(
 ) {
     compatibleWith(GOOGLE_NEWS)
 
-    val packageName by stringOption(
-        key = "packageName",
-        default = DEFAULT_PACKAGE_NAME,
-        values = mapOf("Default" to DEFAULT_PACKAGE_NAME),
-        title = "Package name",
-        description = "Package name of the patched app. It must differ from Google News, so both can be installed.",
-        required = true,
-    ) { it != null && it != GOOGLE_NEWS_PACKAGE && PACKAGE_NAME_PATTERN.matches(it) }
-
     val spoofedSignature by stringOption(
         key = "spoofedSignature",
         default = PATCHED_UP_SIGNATURE,
@@ -94,8 +88,8 @@ val googleNewsGmsCoreSupportPatch = patch(
     ) { it != null && SHA1_PATTERN.matches(it) }
 
     execute {
-        renameManifest(packageName!!, spoofedSignature!!)
-        renameContentAuthority(packageName!!)
+        renameManifest(spoofedSignature!!)
+        renameContentAuthority()
         disablePlayServicesChecks()
         reportStockPackageToGnp()
         rewriteGmsStrings()
@@ -107,15 +101,15 @@ val googleNewsGmsCoreSupportPatch = patch(
  * make installation next to the stock app fail with DUPLICATE_PERMISSION), moves c2dm names to
  * MicroG, makes MicroG visible on Android 11+ and tells MicroG which app to spoof.
  */
-private fun renameManifest(packageName: String, spoofedSignature: String) = document("AndroidManifest.xml").use { manifest ->
+private fun renameManifest(spoofedSignature: String) = document("AndroidManifest.xml").use { manifest ->
     val root = manifest.documentElement
     if (root.getAttribute("package") != GOOGLE_NEWS_PACKAGE) {
         throw PatchException("Manifest package is not $GOOGLE_NEWS_PACKAGE; is another package rename applied?")
     }
-    root.setAttribute("package", packageName)
+    root.setAttribute("package", PATCHED_PACKAGE)
 
     manifest.getElementsByTagName("*").elements().flatMap { it.attributeList() }.forEach { attribute ->
-        val renamed = renamedManifestValue(attribute.name, attribute.value, packageName)
+        val renamed = renamedManifestValue(attribute.name, attribute.value)
         if (renamed != attribute.value) attribute.value = renamed
     }
 
@@ -138,24 +132,24 @@ private fun renameManifest(packageName: String, spoofedSignature: String) = docu
     }
 }
 
-private fun renamedManifestValue(attribute: String, value: String, packageName: String): String {
+private fun renamedManifestValue(attribute: String, value: String): String {
     val isAppDefinedPermission = value.startsWith("$GOOGLE_NEWS_PACKAGE.permission.") ||
         value == "$GOOGLE_NEWS_PACKAGE.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
     val isAuthority = attribute == "android:authorities" &&
         (value == GOOGLE_NEWS_PACKAGE || value.startsWith("$GOOGLE_NEWS_PACKAGE."))
-    val renamed = if (isAppDefinedPermission || isAuthority) packageName + value.removePrefix(GOOGLE_NEWS_PACKAGE) else value
+    val renamed = if (isAppDefinedPermission || isAuthority) PATCHED_PACKAGE + value.removePrefix(GOOGLE_NEWS_PACKAGE) else value
     return renamed.replace("com.google.android.c2dm", "$MICROG_VENDOR.android.c2dm")
 }
 
 /** The content provider matches URIs against this string, not against the manifest. */
-private fun renameContentAuthority(packageName: String) = document("res/values/strings.xml").use { strings ->
+private fun renameContentAuthority() = document("res/values/strings.xml").use { strings ->
     val contentAuthority = strings.getElementsByTagName("string").elements()
         .singleOrNull { it.getAttribute("name") == "content_authority" }
         ?: throw PatchException("String resource content_authority not found")
     if (contentAuthority.textContent.trim() != GOOGLE_NEWS_PACKAGE) {
         throw PatchException("Unexpected content_authority: ${contentAuthority.textContent}")
     }
-    contentAuthority.textContent = packageName
+    contentAuthority.textContent = PATCHED_PACKAGE
 }
 
 /** Reports "no Play services" (version 0) and never throws for a missing Play services install. */
