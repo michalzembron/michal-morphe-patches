@@ -24,11 +24,11 @@ Requirements:
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
+> **[v1.0.0](https://github.com/michalzembron/michal-morphe-patches/releases/tag/v1.0.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**3 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
-<!-- Do not modify this section by hand. The patch list is generated when release.yml creates a new release. -->
-
-#### A list of the patches will be shown here after the first release.
-
+| # | App | Patches | Version | Package |
+|---|---|---|---|---|
+| 1 | [**Google News**](PATCHES.md#google-news-comgoogleandroidappsmagazines) | 3 | `5.172.0.1036439826`, `5.171.0.1009119516`, `5.170.0.999208975` | [`com.google.android.apps.magazines`](https://play.google.com/store/apps/details?id=com.google.android.apps.magazines) |
 <!-- PATCHES_END -->
 
 ## 🧑‍💻 Development
