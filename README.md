@@ -18,7 +18,7 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 
 Requirements:
 
-- [MicroG (GmsCore)](https://github.com/MorpheApp/MicroG-RE/releases/latest) installed, for Google sign-in.
+- [Morphe MicroG](https://github.com/MorpheApp/MicroG-RE/releases/latest) 8.0 or newer installed, for Google sign-in.
 - A browser with Custom Tabs support set as the default browser. Without one, articles open in the app as before.
 
 ## 🩹 Patches list
